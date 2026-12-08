@@ -1,8 +1,9 @@
 import { useHydrated } from "@/hooks/use-hydrated";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { FileText, MessageCircle, Scale } from "lucide-react";
+import { FileText, MessageCircle, PlayCircle, Scale } from "lucide-react";
 import licenciado from "@/assets/licenciado.png";
+import { activeVideos } from "@/data/videos";
 
 
 const WelcomeBanner = () => {
@@ -14,6 +15,15 @@ const WelcomeBanner = () => {
       {/* Fade into the photo section below */}
       <div className="pointer-events-none absolute inset-x-0 -bottom-20 md:-bottom-28 h-20 md:h-28 bg-gradient-to-b from-navy-dark to-transparent z-10" />
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
+        {/* En teléfono la sección de videos queda lejos del primer pantallazo. */}
+        {activeVideos.length > 0 && (
+          <div className="relative z-20 -mt-6 mb-6 flex justify-center md:hidden">
+            <a href="#videos-destacados" className="btn-outline-gold inline-flex items-center gap-2 text-sm">
+              <PlayCircle className="w-5 h-5" />
+              Ver videos destacados
+            </a>
+          </div>
+        )}
         <div className="flex flex-col md:flex-row items-center gap-8 md:gap-12">
           <motion.div
             initial={hydrated ? { opacity: 0, x: -30 } : false}

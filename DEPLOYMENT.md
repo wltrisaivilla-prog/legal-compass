@@ -46,6 +46,64 @@ del seguimiento no lo elimina del historial. El archivo local se conserva.
 El postbuild copia explícitamente ambos y los tres archivos de rastreo a `dist`.
 No se ha desplegado ni cambiado la configuración de producción desde esta rama.
 
+## Videos destacados
+
+### Ubicación
+
+Los MP4 no forman parte del repositorio ni de `dist/`. Van en
+`public_html/media/videos/` con nombre versionado, por ejemplo
+`01-prevencion-convivios-v1.mp4`. Las miniaturas (JPG) sí están en
+`src/assets/videos/` y se publican con el build.
+
+El catálogo está en `src/data/videos.ts`. Todo cambio del catálogo requiere
+recompilar y volver a publicar.
+
+### Primera publicación
+
+1. Respaldar `public_html` según el procedimiento anterior.
+2. Compilar con el `.env` completo: un build sin las variables `VITE_*` deja sin
+   configuración los pagos y no debe publicarse.
+3. Subir **primero** los MP4 a `public_html/media/videos/`.
+4. Subir el contenido de `dist/`.
+
+### Agregar, actualizar, ordenar y desactivar
+
+- **Agregar:** subir el MP4, guardar su miniatura en `src/assets/videos/` y añadir
+  una entrada al catálogo.
+- **Actualizar:** subir el archivo con la versión siguiente (`-v2`), cambiar `src`
+  y la miniatura. No sobrescribir `-v1`: evita copias en caché y permite revertir.
+- **Ordenar:** mover la entrada en la lista; ese es el orden en pantalla.
+- **Desactivar:** `active: false`. Sin videos activos se ocultan la sección y el
+  botón de acceso en móvil.
+
+Formato recomendado: MP4 H.264 + AAC con `faststart`; vertical 9:16 u horizontal 16:9.
+Los videos con texto de temporada (diciembre 2026, "comience el 2027") conviene
+revisarlos en enero de 2027.
+
+### Conservar y respaldar
+
+No borrar `public_html/media/` al desplegar ni al hacer rollback, e incluirla en el
+respaldo previo. Guardar los originales fuera del repositorio, en al menos dos
+lugares, y comprobar su integridad con SHA-256.
+
+### Revertir
+
+Restaurar el respaldo previo de HTML, `assets/` y archivos de rastreo. En Git,
+revertir el commit de merge de la galería. `media/` puede quedarse: el sitio anterior
+no la referencia.
+
+### Comprobar después de publicar
+
+```bash
+curl -sI https://fuentes-asociados.com/media/videos/01-prevencion-convivios-v1.mp4
+curl -s -D - -o /dev/null -H "Range: bytes=0-99" https://fuentes-asociados.com/media/videos/01-prevencion-convivios-v1.mp4
+```
+
+El primero debe responder 200 con `Content-Type: video/mp4`; el segundo,
+`206 Partial Content` con `Content-Range`. Repetir con los demás archivos,
+reproducir los cinco en un teléfono con sonido y cerrar el reproductor. En la
+pestaña Red del navegador no debe haber solicitudes `.mp4` antes de pulsar reproducir.
+
 ## SEO y rastreo por IA
 
 Las doce rutas comparten una gestión reusable de metadatos, sin duplicación al
