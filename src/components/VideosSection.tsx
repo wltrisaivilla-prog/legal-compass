@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FocusEvent } from "react";
 import { ChevronLeft, ChevronRight, MessageCircle, Play } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { activeVideos, type FeaturedVideo } from "@/data/videos";
@@ -60,10 +60,16 @@ const VideoCard = ({ video }: { video: FeaturedVideo }) => (
     </DialogTrigger>
     <h3 className="mt-3 font-heading text-lg font-bold text-primary-foreground">{video.title}</h3>
     <p className="mt-1 text-sm text-primary-foreground/80">{video.description}</p>
-    <DialogContent closeLabel="Cerrar video" className="max-h-[95vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg p-4 pt-12">
+    <DialogContent closeLabel="Cerrar video" className={`max-h-[95vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg p-4 pt-12 ${video.orientation === "vertical" ? "max-w-md" : "max-w-3xl"}`}>
       <DialogTitle className="font-heading leading-snug">{video.title}</DialogTitle>
       <DialogDescription className="sr-only">{video.description}</DialogDescription>
       <VideoPlayer video={video} />
+      {video.transcript && (
+        <details className="text-sm">
+          <summary className="cursor-pointer font-semibold">Ver transcripción</summary>
+          <p className="mt-2 text-muted-foreground">{video.transcript}</p>
+        </details>
+      )}
       <a
         data-event="whatsapp_click"
         href={whatsappUrl(`el video "${video.title}"`)}
@@ -103,6 +109,17 @@ const VideosSection = ({ items = activeVideos }: { items?: FeaturedVideo[] }) =>
   const move = (direction: number) =>
     track.current?.scrollBy({ left: direction * track.current.clientWidth * 0.8, behavior: "smooth" });
 
+  // Con teclado, una tarjeta cortada por el borde debe quedar completa a la vista.
+  const revealFocused = (event: FocusEvent<HTMLUListElement>) => {
+    const card = event.target.closest("li");
+    const list = track.current;
+    if (!card || !list) return;
+    const item = card.getBoundingClientRect();
+    const view = list.getBoundingClientRect();
+    const offset = item.right > view.right ? item.right - view.right : Math.min(item.left - view.left, 0);
+    if (offset) list.scrollBy({ left: offset, behavior: "smooth" });
+  };
+
   // 1 o 2 videos: centrados. 3 o más: carrusel manual en todos los tamaños.
   const layout = carousel
     ? "flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4"
@@ -116,7 +133,7 @@ const VideosSection = ({ items = activeVideos }: { items?: FeaturedVideo[] }) =>
         </h2>
         <div className="gold-underline mb-10" />
 
-        <ul ref={track} onScroll={updateEdges} className={layout}>
+        <ul ref={track} onScroll={updateEdges} onFocus={revealFocused} className={layout}>
           {items.map(video => {
             const size = video.orientation === "horizontal"
               ? "w-full max-w-xl"

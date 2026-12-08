@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import VideosSection from "@/components/VideosSection";
@@ -25,6 +25,7 @@ const stubMedia = () => ({
 });
 
 afterEach(() => {
+  cleanup(); // antes de restaurar los dobles de pause() y load()
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.doUnmock("@/data/videos");
@@ -87,6 +88,30 @@ describe("videos destacados", () => {
     render(<VideosSection items={[video("a")]} />);
     fireEvent.error(open("Título a").querySelector("video")!);
     expect(screen.getByRole("alert")).toHaveTextContent("no está disponible");
+  });
+
+  it("retries a failed video when the player is reopened", () => {
+    stubMedia();
+    render(<VideosSection items={[video("a")]} />);
+    fireEvent.error(open("Título a").querySelector("video")!);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(open("Título a").querySelector("video")).toHaveAttribute("src", "/media/videos/a-v1.mp4");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("gives horizontal videos a wider player", () => {
+    stubMedia();
+    render(<VideosSection items={[{ ...video("a"), orientation: "horizontal" }]} />);
+    const dialog = open("Título a");
+    expect(dialog).toHaveClass("max-w-3xl");
+    expect(dialog.querySelector("video")).toHaveClass("aspect-video", "w-full");
+  });
+
+  it("offers a text transcript for every published video", () => {
+    stubMedia();
+    for (const v of videos) expect(v.transcript?.length).toBeGreaterThan(200);
+    render(<VideosSection items={[videos[0]]} />);
+    expect(within(open(videos[0].title)).getByText("Ver transcripción")).toBeInTheDocument();
   });
 
   it("hides the mobile shortcut when no video is active", async () => {

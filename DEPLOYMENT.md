@@ -58,13 +58,36 @@ Los MP4 no forman parte del repositorio ni de `dist/`. Van en
 El catálogo está en `src/data/videos.ts`. Todo cambio del catálogo requiere
 recompilar y volver a publicar.
 
+### Configuración de producción
+
+El build necesita un `.env` local (ignorado por Git) con `VITE_PAYPAL_CLIENT_ID`,
+`VITE_SUPABASE_PROJECT_ID`, `VITE_SUPABASE_PUBLISHABLE_KEY` y `VITE_SUPABASE_URL`.
+Son valores públicos que ya viajan en el JavaScript del sitio publicado. Tomarlos
+de los paneles de PayPal (app en modo Live) y Supabase (Settings > API) de este
+proyecto, o del bundle publicado en `fuentes-asociados.com`. Usar solo la clave
+`anon`/publishable, nunca `service_role` ni secretos de PayPal.
+
 ### Primera publicación
 
-1. Respaldar `public_html` según el procedimiento anterior.
-2. Compilar con el `.env` completo: un build sin las variables `VITE_*` deja sin
-   configuración los pagos y no debe publicarse.
-3. Subir **primero** los MP4 a `public_html/media/videos/`.
-4. Subir el contenido de `dist/`.
+Hacerla solo con la rama ya aprobada y fusionada en `main`.
+
+1. **Compilar:** `git switch main`, `git pull`, `npm ci`, `npm run lint`,
+   `npm test`, `npm run build`. Anotar el SHA con `git rev-parse HEAD`.
+2. **Verificar configuración:** confirmar que `.env` tiene las cuatro variables y
+   que en `dist/` abre la vista de compra de `/documentos` con los botones de PayPal
+   (`npm run preview`), sin pagar.
+3. **Respaldar:** en el Administrador de archivos de Hostinger, con archivos ocultos
+   visibles, comprimir todo `public_html` de `fuentes-asociados.com`, descargar el
+   ZIP y guardarlo fuera de la raíz pública. Comprobar que abre y contiene
+   `.htaccess`.
+4. **Subir videos primero:** crear `public_html/media/videos/` y subir los cinco
+   `*-v1.mp4`. Verificar tamaño de cada uno.
+5. **Validar videos antes de publicar:** ejecutar los comandos de "Comprobar después
+   de publicar" para los cinco. Si alguno falla, detenerse: el sitio actual no cambia.
+6. **Publicar el build:** subir el contenido de `dist/` en este orden: `assets/`,
+   documentos, y al final los HTML de rutas, `spa.html` y archivos de rastreo.
+   Comparar `.htaccess` antes de reemplazarlo; esta fase no lo modifica.
+7. **Limpiar caché** de Hostinger/CDN y repetir las comprobaciones.
 
 ### Agregar, actualizar, ordenar y desactivar
 
@@ -88,9 +111,16 @@ lugares, y comprobar su integridad con SHA-256.
 
 ### Revertir
 
-Restaurar el respaldo previo de HTML, `assets/` y archivos de rastreo. En Git,
-revertir el commit de merge de la galería. `media/` puede quedarse: el sitio anterior
-no la referencia.
+Revertir si la portada no carga, fallan la compra o el formulario, o los videos no
+reproducen.
+
+1. Restaurar desde el ZIP de respaldo los HTML (incluidas las carpetas de rutas),
+   `spa.html`, `assets/`, `robots.txt`, `sitemap.xml`, `llms.txt` y `.htaccess`.
+   Restaurar `index.html` es lo que retira la galería.
+2. Limpiar caché de Hostinger/CDN y comprobar las doce rutas, la compra (sin pagar)
+   y el formulario (sin enviar).
+3. `media/` puede quedarse: el sitio anterior no la referencia.
+4. En Git, `git revert -m 1 <commit de merge>` y volver a compilar si hace falta.
 
 ### Comprobar después de publicar
 

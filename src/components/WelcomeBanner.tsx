@@ -49,7 +49,7 @@ const WelcomeBanner = () => {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, ease: "easeOut", delay: 0.15 }}
-            className="text-center md:text-left"
+            className="min-w-0 text-center md:text-left"
           >
             <p className="text-gold font-semibold tracking-wider uppercase text-sm mb-3">
               Litigios de Guatemala
@@ -63,7 +63,7 @@ const WelcomeBanner = () => {
               Asesoría Jurídica Profesional con el compromiso de brindarle soluciones legales claras, seguras y a la medida de sus necesidades.
             </p>
 
-            <div className="mt-7 flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
+            <div className="mt-7 flex flex-col sm:flex-row sm:flex-wrap gap-4 justify-center md:justify-start">
               <Link to="/documentos" className="btn-gold inline-flex items-center justify-center gap-2">
                 <FileText className="w-5 h-5" />
                 Ver Documentos
