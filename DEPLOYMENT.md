@@ -46,6 +46,94 @@ del seguimiento no lo elimina del historial. El archivo local se conserva.
 El postbuild copia explícitamente ambos y los tres archivos de rastreo a `dist`.
 No se ha desplegado ni cambiado la configuración de producción desde esta rama.
 
+## Videos destacados
+
+### Ubicación
+
+Los MP4 no forman parte del repositorio ni de `dist/`. Van en
+`public_html/media/videos/` con nombre versionado, por ejemplo
+`01-prevencion-convivios-v1.mp4`. Las miniaturas (JPG) sí están en
+`src/assets/videos/` y se publican con el build.
+
+El catálogo está en `src/data/videos.ts`. Todo cambio del catálogo requiere
+recompilar y volver a publicar.
+
+### Configuración de producción
+
+El build necesita un `.env` local (ignorado por Git) con `VITE_PAYPAL_CLIENT_ID`,
+`VITE_SUPABASE_PROJECT_ID`, `VITE_SUPABASE_PUBLISHABLE_KEY` y `VITE_SUPABASE_URL`.
+Son valores públicos que ya viajan en el JavaScript del sitio publicado. Tomarlos
+de los paneles de PayPal (app en modo Live) y Supabase (Settings > API) de este
+proyecto, o del bundle publicado en `fuentes-asociados.com`. Usar solo la clave
+`anon`/publishable, nunca `service_role` ni secretos de PayPal.
+
+### Primera publicación
+
+Hacerla solo con la rama ya aprobada y fusionada en `main`.
+
+1. **Compilar:** `git switch main`, `git pull`, `npm ci`, `npm run lint`,
+   `npm test`, `npm run build`. Anotar el SHA con `git rev-parse HEAD`.
+2. **Verificar configuración:** confirmar que `.env` tiene las cuatro variables y
+   que en `dist/` abre la vista de compra de `/documentos` con los botones de PayPal
+   (`npm run preview`), sin pagar.
+3. **Respaldar:** en el Administrador de archivos de Hostinger, con archivos ocultos
+   visibles, comprimir todo `public_html` de `fuentes-asociados.com`, descargar el
+   ZIP y guardarlo fuera de la raíz pública. Comprobar que abre y contiene
+   `.htaccess`.
+4. **Subir videos primero:** crear `public_html/media/videos/` y subir los cinco
+   `*-v1.mp4`. Verificar tamaño de cada uno.
+5. **Validar videos antes de publicar:** ejecutar los comandos de "Comprobar después
+   de publicar" para los cinco. Si alguno falla, detenerse: el sitio actual no cambia.
+6. **Publicar el build:** subir el contenido de `dist/` en este orden: `assets/`,
+   documentos, y al final los HTML de rutas, `spa.html` y archivos de rastreo.
+   Comparar `.htaccess` antes de reemplazarlo; esta fase no lo modifica.
+7. **Limpiar caché** de Hostinger/CDN y repetir las comprobaciones.
+
+### Agregar, actualizar, ordenar y desactivar
+
+- **Agregar:** subir el MP4, guardar su miniatura en `src/assets/videos/` y añadir
+  una entrada al catálogo.
+- **Actualizar:** subir el archivo con la versión siguiente (`-v2`), cambiar `src`
+  y la miniatura. No sobrescribir `-v1`: evita copias en caché y permite revertir.
+- **Ordenar:** mover la entrada en la lista; ese es el orden en pantalla.
+- **Desactivar:** `active: false`. Sin videos activos se ocultan la sección y el
+  botón de acceso en móvil.
+
+Formato recomendado: MP4 H.264 + AAC con `faststart`; vertical 9:16 u horizontal 16:9.
+Los videos con texto de temporada (diciembre 2026, "comience el 2027") conviene
+revisarlos en enero de 2027.
+
+### Conservar y respaldar
+
+No borrar `public_html/media/` al desplegar ni al hacer rollback, e incluirla en el
+respaldo previo. Guardar los originales fuera del repositorio, en al menos dos
+lugares, y comprobar su integridad con SHA-256.
+
+### Revertir
+
+Revertir si la portada no carga, fallan la compra o el formulario, o los videos no
+reproducen.
+
+1. Restaurar desde el ZIP de respaldo los HTML (incluidas las carpetas de rutas),
+   `spa.html`, `assets/`, `robots.txt`, `sitemap.xml`, `llms.txt` y `.htaccess`.
+   Restaurar `index.html` es lo que retira la galería.
+2. Limpiar caché de Hostinger/CDN y comprobar las doce rutas, la compra (sin pagar)
+   y el formulario (sin enviar).
+3. `media/` puede quedarse: el sitio anterior no la referencia.
+4. En Git, `git revert -m 1 <commit de merge>` y volver a compilar si hace falta.
+
+### Comprobar después de publicar
+
+```bash
+curl -sI https://fuentes-asociados.com/media/videos/01-prevencion-convivios-v1.mp4
+curl -s -D - -o /dev/null -H "Range: bytes=0-99" https://fuentes-asociados.com/media/videos/01-prevencion-convivios-v1.mp4
+```
+
+El primero debe responder 200 con `Content-Type: video/mp4`; el segundo,
+`206 Partial Content` con `Content-Range`. Repetir con los demás archivos,
+reproducir los cinco en un teléfono con sonido y cerrar el reproductor. En la
+pestaña Red del navegador no debe haber solicitudes `.mp4` antes de pulsar reproducir.
+
 ## SEO y rastreo por IA
 
 Las doce rutas comparten una gestión reusable de metadatos, sin duplicación al
